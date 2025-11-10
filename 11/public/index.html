@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Node.js File System Demo</title>
+  <style>
+    body {
+      background-color: white;
+      font-family: Arial, sans-serif;
+      padding: 30px;
+      text-align: center;
+    }
+    textarea {
+      width: 80%;
+      height: 200px;
+      margin: 10px auto;
+      display: block;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      resize: none;
+    }
+    select, input, button {
+      margin: 10px;
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    #status {
+      margin-top: 10px;
+      font-weight: bold;
+      color: green;
+    }
+  </style>
+</head>
+<body>
+  <h2>📁 Node.js File System Operations</h2>
+
+  <input type="text" id="filename" placeholder="Enter filename (e.g. test.txt)">
+  <select id="operation">
+    <option value="create">Create File</option>
+    <option value="open">Open File</option>
+    <option value="read">Read File</option>
+    <option value="write">Write to File</option>
+    <option value="append">Append to File</option>
+    <option value="delete">Delete File</option>
+  </select>
+
+  <br>
+  <textarea id="content" placeholder="File content here..."></textarea>
+  <br>
+  <button onclick="performOperation()">Execute</button>
+  <div id="status"></div>
+
+  <!-- Hidden file input for open file -->
+  <input type="file" id="filePicker" style="display:none;" />
+
+  <script>
+    async function performOperation() {
+      const operation = document.getElementById('operation').value;
+      const filenameInput = document.getElementById('filename');
+      const contentBox = document.getElementById('content');
+      const filePicker = document.getElementById('filePicker');
+      const status = document.getElementById('status');
+      const content = contentBox.value;
+      const filename = filenameInput.value.trim();
+
+      status.textContent = '';
+      status.style.color = 'green';
+
+      // Handle OPEN using file picker
+      if (operation === 'open') {
+        filePicker.click();
+        filePicker.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          filenameInput.value = file.name;
+
+          // Fetch from backend
+          const res = await fetch('/read', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: file.name })
+          });
+
+          if (res.ok) {
+            const text = await res.text();
+            contentBox.value = text; // direct data display
+            status.textContent = '✅ File opened successfully';
+          } else {
+            contentBox.value = '';
+            status.style.color = 'red';
+            status.textContent = '⚠️ File not found on server';
+          }
+        };
+        return;
+      }
+
+      if (!filename) {
+        status.style.color = 'red';
+        status.textContent = '⚠️ Please enter a filename!';
+        return;
+      }
+
+      const url = '/' + operation;
+      const body = { filename, content };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      const result = await res.text();
+
+      // Handle output directly
+      if (operation === 'read' && res.ok) {
+        contentBox.value = result;
+        status.textContent = '✅ File read successfully';
+      } else if (operation === 'delete') {
+        contentBox.value = '';
+        status.textContent = '🗑️ File deleted successfully';
+      } else if (operation === 'write') {
+        status.textContent = '💾 File written successfully';
+      } else if (operation === 'append') {
+        status.textContent = '📄 Content appended successfully';
+      } else if (operation === 'create') {
+        status.textContent = '🆕 File created successfully';
+      } else if (!res.ok) {
+        status.style.color = 'red';
+        status.textContent = '⚠️ Error performing operation';
+      }
+    }
+  </script>
+</body>
+</html>
