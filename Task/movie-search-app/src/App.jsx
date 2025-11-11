@@ -6,7 +6,7 @@ export default function App() {
   const [movies, setMovies] = useState([]);
   const [error, setError] = useState("");
 
-  const API_KEY = "72bc447a"; // 🔑 OMDb API key
+  const API_KEY = "72bc447a"; // OMDb API key
 
   const fetchMovies = async () => {
     if (!query.trim()) return;
